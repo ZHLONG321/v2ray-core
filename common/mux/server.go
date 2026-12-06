@@ -103,7 +103,13 @@ func (w *ServerWorker) Closed() bool {
 
 func (w *ServerWorker) handleStatusKeepAlive(meta *FrameMetadata, reader *buf.BufferedReader) error {
 	if meta.Option.Has(OptionData) {
-		return buf.Copy(NewStreamReader(reader), buf.Discard)
+		sequence, matched, err := readWarmHeartbeat(reader)
+		if err != nil {
+			return err
+		}
+		if matched {
+			return writeWarmHeartbeat(w.link.Writer, sequence)
+		}
 	}
 	return nil
 }
